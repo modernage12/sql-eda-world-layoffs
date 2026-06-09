@@ -1,25 +1,25 @@
 # World Layoffs: SQL Exploratory Data Analysis (EDA)
 
-Questo progetto accosta la fase di **Exploratory Data Analysis (EDA)** al dataset precedentemente pulito sui licenziamenti globali (2020-2023). L'obiettivo è interrogare il database per identificare trend, pattern e insight chiave, scoprendo quali aziende, settori e periodi storici sono stati maggiormente impattati.
+This project applies Exploratory Data Analysis (EDA) to the previously cleaned dataset on global layoffs (2020-2023). The goal is to query the database to identify trends, patterns, and key insights, discovering which companies, industries, and historical periods were impacted the most.
 
 ---
 
-## Obiettivi dell'Analisi
+## Analysis Objectives
 
-L'esplorazione dei dati è stata strutturata senza un'agenda rigida, muovendosi da query di base fino a logiche avanzate per rispondere a domande cruciali:
+The data exploration was structured without a rigid agenda, moving from basic queries to advanced logic to answer crucial questions:
 
-* Quali sono stati i picchi massimi di licenziamento in un singolo giorno.
-* Quali settori e paesi hanno registrato l'impatto economico più profondo.
-* Come sono progrediti i licenziamenti su base mensile (Calcolo cumulativo).
-* Quali sono le top 5 aziende per numero di licenziamenti in ciascun anno.
+* What the maximum layoff peaks were on a single day.
+* Which industries and countries recorded the deepest economic impact.
+* How layoffs progressed on a monthly basis (cumulative calculation).
+* Which are the top 5 companies by number of layoffs for each year.
 
 ---
 
-## Pipeline di Analisi (Query Principali)
+## Analysis Pipeline (Main Queries)
 
-### 1. Esplorazione Iniziale e Outlier
+### 1. Initial Exploration and Outliers
 
-Verifica dei picchi massimi registrati nel dataset e identificazione delle aziende che hanno cessato totalmente le attività (100% di licenziamenti, indicati con `percentage_laid_off = 1`).
+Verifying the maximum peaks recorded in the dataset and identifying companies that completely ceased operations (100% layoffs, indicated by `percentage_laid_off = 1`).
 
 ```sql
 SELECT MAX(total_laid_off), MAX(percentage_laid_off)
@@ -32,24 +32,24 @@ ORDER BY total_laid_off DESC;
 
 ```
 
-### 2. Aggregazioni per Categoria
+### 2. Aggregations by Category
 
-Analisi del totale dei licenziamenti raggruppati per metriche macroeconomiche. I dati evidenziano come le aziende **Post-IPO** e i settori **Consumer** e **Retail** abbiano subito le perdite maggiori.
+Analysis of total layoffs grouped by macroeconomic metrics. The data highlights how Post-IPO companies and the Consumer and Retail industries suffered the heaviest losses.
 
 ```sql
--- Licenziamenti totali per azienda
+-- Total layoffs per company
 SELECT company, SUM(total_laid_off) AS total
 FROM layoffs_staging2
 GROUP BY company
 ORDER BY total DESC;
 
--- Licenziamenti totali per settore
+-- Total layoffs per industry
 SELECT industry, SUM(total_laid_off) AS total
 FROM layoffs_staging2
 GROUP BY industry
 ORDER BY total DESC;
 
--- Licenziamenti totali per paese
+-- Total layoffs per country
 SELECT country, SUM(total_laid_off) AS total
 FROM layoffs_staging2
 GROUP BY country
@@ -57,9 +57,9 @@ ORDER BY total DESC;
 
 ```
 
-### 3. Analisi Temporale e Rolling Total (Totale Cumulativo)
+### 3. Temporal Analysis and Rolling Total (Cumulative Total)
 
-Per tracciare l'andamento storico dal marzo 2020 a marzo 2023, è stata utilizzata una funzione `SUBSTRING` all'interno di una **CTE** per calcolare l'andamento progressivo mese per mese.
+To track the historical trend from March 2020 to March 2023, a `SUBSTRING` function was used inside a **CTE** to calculate the monthly progression.
 
 ```sql
 WITH rolling_total (year_and_month, total_off) AS (
@@ -75,9 +75,9 @@ FROM rolling_total;
 
 ```
 
-### 4. Classifica delle Top 5 Aziende per Anno
+### 4. Ranking of Top 5 Companies per Year
 
-Attraverso l'uso di una doppia CTE e della Window Function `DENSE_RANK()`, è stata creata una classifica indipendente per ogni singolo anno per isolare le 5 aziende con il maggior numero di licenziamenti.
+Through the use of a double CTE and the `DENSE_RANK()` Window Function, an independent ranking was created for each individual year to isolate the top 5 companies with the highest number of layoffs.
 
 ```sql
 WITH rolling_total_company (company, `year`, total_off) AS (
@@ -99,18 +99,18 @@ WHERE ranking <= 5;
 
 ---
 
-## Funzioni SQL Utilizzate
+## SQL Functions Used
 
-| Funzione / Clausola | Tipologia | Scopo Applicato |
+| Function / Clause | Type | Applied Purpose |
 | --- | --- | --- |
-| `SUM()`, `MAX()`, `MIN()` | Aggregazione | Calcolo di totali, massimi storici e range temporali |
-| `YEAR()` | Data | Estrazione dell'anno dalle date per trend annuali |
-| `SUBSTRING()` | Stringa | Isolamento di anno e mese (YYYY-MM) per l'analisi temporale |
-| `SUM() OVER(ORDER BY)` | Window Function | Calcolo del Rolling Total cumulativo nel corso dei tre anni |
-| `DENSE_RANK() OVER(PARTITION BY)` | Window Function | Creazione di classifiche annuali per azienda senza salti di posizione |
+| `SUM()`, `MAX()`, `MIN()` | Aggregation | Calculation of totals, historical maximums, and time ranges |
+| `YEAR()` | Date | Extracting the year from dates for annual trends |
+| `SUBSTRING()` | String | Isolating year and month (YYYY-MM) for temporal analysis |
+| `SUM() OVER(ORDER BY)` | Window Function | Calculation of the cumulative Rolling Total over the three years |
+| `DENSE_RANK() OVER(PARTITION BY)` | Window Function | Creating annual rankings per company without skipping positions |
 
 ---
 
 ## TL;DR
 
-Il progetto applica tecniche di Exploratory Data Analysis (EDA) in SQL per estrarre insight da un dataset storico di licenziamenti. Sfruttando funzioni aggregate, CTE multiple e Window Functions (`DENSE_RANK` e `SUM OVER`), l'analisi mappa l'andamento macroeconomico tra il 2020 e il 2023, evidenziando i picchi temporali, i paesi più colpiti (USA in primis) e i top licenziatari del settore tech su base annuale.
+The project applies Exploratory Data Analysis (EDA) techniques in SQL to extract insights from a historical layoffs dataset. Leveraging aggregate functions, multiple CTEs, and Window Functions (`DENSE_RANK` and `SUM OVER`), the analysis maps the macroeconomic trends between 2020 and 2023, highlighting temporal peaks, the most affected countries (primarily the USA), and the top tech sector layoffs on an annual basis.
